@@ -17,6 +17,7 @@ def generate_batch(
     interval: timedelta = timedelta(hours=1),
     anomaly_probability: float = 0.02,
     seed: int | None = None,
+    measurement_id_start: int = 1,
 ) -> list[WeatherMeasurement]:
     """Генерирует пакет погодных измерений для нескольких станций."""
 
@@ -32,6 +33,9 @@ def generate_batch(
     if not 0 <= anomaly_probability <= 1:
         raise ValueError("Вероятность аномалии должна быть от 0 до 1")
 
+    if measurement_id_start <= 0:
+        raise ValueError("Начальный ID измерения должен быть больше нуля")
+
     station_ids = [station.station_id for station in stations]
 
     if len(station_ids) != len(set(station_ids)):
@@ -40,7 +44,7 @@ def generate_batch(
     rng = random.Random(seed)
     measurements = []
 
-    measurement_id = 1
+    measurement_id = measurement_id_start
     weather_type_ids = list(WEATHER_TYPES.keys())
 
     for station in stations:

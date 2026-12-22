@@ -1,0 +1,97 @@
+
+from collections.abc import Sequence
+
+from clickhouse_connect.driver import Client
+
+from generator.models.weather import WeatherMeasurement
+
+
+MEASUREMENT_COLUMNS = [
+    "measurement_id",
+    "timestamp",
+    "station_id",
+    "weather_type_id",
+    "temperature_c",
+    "humidity_pct",
+    "pressure_hpa",
+    "wind_speed_ms",
+    "wind_direction_deg",
+    "is_anomaly",
+    "uv_index",
+    "visibility_km",
+    "dew_point_c",
+]
+
+def get_next_measurement_id(client: Client) -> int:
+    """Возвращает следующий свободный ID измерения."""
+
+    result = client.query(
+        "SELECT ifNull(max(measurement_id), 0) + 1 "
+        "FROM Weather_Measurements"
+    )
+
+    return result.result_rows[0][0]
+
+
+def insert_measurements(
+    client: Client,
+    measurements: Sequence[WeatherMeasurement],
+) -> int:
+    """Пакетно загружает погодные измерения в ClickHouse."""
+
+    if not measurements:
+        return 0
+
+    if not all(
+        isinstance(item, WeatherMeasurement)
+        for item in measurements
+    ):
+        raise TypeError(
+            "Все элементы должны быть объектами WeatherMeasurement"
+        )
+
+    measurement_ids = [
+        item.measurement_id for item in measurements
+    ]
+
+    if len(measurement_ids) != len(set(measurement_ids)):
+        raise ValueError(
+            "В пакете обнаружены повторяющиеся measurement_id"
+        )
+
+    station_timestamps = [
+        (item.station_id, item.timestamp)
+        for item in measurements
+    ]
+
+    if len(station_timestamps) != len(set(station_timestamps)):
+        raise ValueError(
+            "В пакете обнаружены повторяющиеся пары station_id и timestamp"
+        )
+
+    rows = [
+        [
+            item.measurement_id,
+            item.timestamp,
+            item.station_id,
+            item.weather_type_id,
+            item.temperature_c,
+            item.humidity_pct,
+            item.pressure_hpa,
+            item.wind_speed_ms,
+            item.wind_direction_deg,
+            item.is_anomaly,
+            item.uv_index,
+            item.visibility_km,
+            item.dew_point_c,
+        ]
+        for item in measurements
+    ]
+
+    client.insert(
+        table="Weather_Measurements",
+        data=rows,
+        column_names=MEASUREMENT_COLUMNS,
+    )
+
+    return len(rows)
