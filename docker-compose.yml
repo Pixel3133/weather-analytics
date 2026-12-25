@@ -1,4 +1,3 @@
-
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:latest
@@ -25,5 +24,94 @@ services:
       retries: 5
       start_period: 20s
 
+  superset-db:
+    image: postgres:16
+    container_name: weather-superset-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: superset
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: ${SUPERSET_DB_PASSWORD}
+
+    volumes:
+      - superset_db_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset -d superset"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  superset-init:
+    build:
+      context: ./superset
+      dockerfile: Dockerfile
+    container_name: weather-superset-init
+    restart: "no"
+
+    depends_on:
+      superset-db:
+        condition: service_healthy
+
+    environment:
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SUPERSET_DATABASE_URI: ${SUPERSET_DATABASE_URI}
+      SUPERSET_ADMIN_USERNAME: admin
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD}
+      SUPERSET_ADMIN_FIRSTNAME: Weather
+      SUPERSET_ADMIN_LASTNAME: Admin
+      SUPERSET_ADMIN_EMAIL: admin@example.com
+
+    volumes:
+      - ./superset/config/superset_config.py:/app/pythonpath/superset_config.py:ro
+
+    command:
+      - /bin/sh
+      - -c
+      - |
+        superset db upgrade &&
+        (superset fab create-admin \
+          --username "$$SUPERSET_ADMIN_USERNAME" \
+          --firstname "$$SUPERSET_ADMIN_FIRSTNAME" \
+          --lastname "$$SUPERSET_ADMIN_LASTNAME" \
+          --email "$$SUPERSET_ADMIN_EMAIL" \
+          --password "$$SUPERSET_ADMIN_PASSWORD") &&
+        superset init
+
+  superset:
+    build:
+      context: ./superset
+      dockerfile: Dockerfile
+    container_name: weather-superset
+    restart: unless-stopped
+
+    depends_on:
+      superset-db:
+        condition: service_healthy
+      superset-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_healthy
+
+    ports:
+      - "127.0.0.1:8088:8088"
+
+    environment:
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SUPERSET_DATABASE_URI: ${SUPERSET_DATABASE_URI}
+
+    volumes:
+      - ./superset/config/superset_config.py:/app/pythonpath/superset_config.py:ro
+
+    command:
+      - /bin/sh
+      - -c
+      - superset run -h 0.0.0.0 -p 8088
+
 volumes:
   clickhouse_data:
+  superset_db_data:

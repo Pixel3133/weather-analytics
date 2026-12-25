@@ -1,0 +1,10 @@
+FROM apache/superset:6.1.0
+
+USER root
+
+RUN uv pip install --no-cache-dir \
+    --python /app/.venv/bin/python \
+    clickhouse-connect \
+    psycopg2-binary
+
+USER superset
