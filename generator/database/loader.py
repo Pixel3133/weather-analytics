@@ -1,6 +1,8 @@
 
 from collections.abc import Sequence
 
+from datetime import datetime, timedelta, timezone
+
 from clickhouse_connect.driver import Client
 
 from generator.models.weather import WeatherMeasurement
@@ -32,6 +34,28 @@ def get_next_measurement_id(client: Client) -> int:
 
     return result.result_rows[0][0]
 
+def get_next_timestamp(
+    client: Client,
+    interval: timedelta = timedelta(hours=1),
+) -> datetime:
+    """Возвращает следующую временную отметку с заданным интервалом."""
+
+    if interval.total_seconds() <= 0:
+        raise ValueError("Интервал должен быть положительным")
+
+    result = client.query(
+        "SELECT max(timestamp) FROM Weather_Measurements"
+    )
+
+    last_timestamp = result.result_rows[0][0]
+
+    if last_timestamp is None:
+        return datetime(2026, 12, 22, tzinfo=timezone.utc)
+
+    if last_timestamp.tzinfo is None:
+        last_timestamp = last_timestamp.replace(tzinfo=timezone.utc)
+
+    return last_timestamp + interval
 
 def insert_measurements(
     client: Client,

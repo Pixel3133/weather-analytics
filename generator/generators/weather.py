@@ -115,9 +115,9 @@ def generate_wind_direction(
 ) -> float:
     """Генерирует направление ветра в градусах."""
 
-    direction = rng.uniform(0, 360)
+    direction = rng.random() * 360
 
-    return round(direction, 2)
+    return round(direction, 2) % 360
 
 def generate_uv_index(
     latitude: float,

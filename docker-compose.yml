@@ -1,4 +1,21 @@
 services:
+  generator:
+    build:
+      context: .
+      dockerfile: generator/Dockerfile
+    container_name: weather-generator
+    profiles:
+      - tools
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE}
+    command: ["--periods", "24"]
   clickhouse:
     image: clickhouse/clickhouse-server:latest
     container_name: weather-clickhouse
