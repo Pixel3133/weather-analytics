@@ -44,12 +44,18 @@ def get_next_timestamp(
         raise ValueError("Интервал должен быть положительным")
 
     result = client.query(
-        "SELECT max(timestamp) FROM Weather_Measurements"
+        """
+        SELECT
+            count(),
+            max(timestamp)
+        FROM Weather_Measurements
+        """
     )
 
-    last_timestamp = result.result_rows[0][0]
+    record_count, last_timestamp = result.result_rows[0]
 
-    if last_timestamp is None:
+    # Если таблица пустая, начинаем с начальной даты проекта.
+    if record_count == 0:
         return datetime(2026, 12, 22, tzinfo=timezone.utc)
 
     if last_timestamp.tzinfo is None:
