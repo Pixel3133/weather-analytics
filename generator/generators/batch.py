@@ -3,6 +3,7 @@ import random
 
 from datetime import datetime, timedelta
 
+from generator.config import measurement_interval
 from generator.generators.anomalies import apply_weather_anomaly
 from generator.generators.catalog import WEATHER_TYPES
 from generator.generators.weather import generate_weather_measurement
@@ -14,7 +15,7 @@ def generate_batch(
     stations: list[Station],
     start: datetime,
     periods: int,
-    interval: timedelta = timedelta(hours=1),
+    interval: timedelta | None = None,
     anomaly_probability: float = 0.02,
     seed: int | None = None,
     measurement_id_start: int = 1,
@@ -27,6 +28,8 @@ def generate_batch(
     if periods <= 0:
         raise ValueError("Количество периодов должно быть больше нуля")
 
+    if interval is None:
+        interval = measurement_interval()
     if interval.total_seconds() <= 0:
         raise ValueError("Интервал должен быть положительным")
 

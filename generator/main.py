@@ -1,7 +1,4 @@
-
-import argparse
-from datetime import timedelta
-
+from generator.config import parse_config
 from generator.database.client import get_clickhouse_client
 from generator.database.loader import (
     get_next_measurement_id,
@@ -13,73 +10,11 @@ from generator.generators.catalog import STATIONS
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Генератор погодных данных"
-    )
-
-    parser.add_argument(
-        "--total-records",
-        type=int,
-        default=None,
-        help="Общее количество измерений",
-    )
-
-    parser.add_argument(
-        "--periods",
-        type=int,
-        default=None,
-        help="Количество измерений на одну станцию",
-    )
-
-    parser.add_argument(
-        "--seed",
-        type=int,
-        default=42,
-        help="Начальное значение генератора случайных чисел",
-    )
-
-    parser.add_argument(
-        "--batch-size",
-        type=int,
-        default=1000,
-        help="Количество временных периодов на станцию в одном пакете",
-    )
-
-    args = parser.parse_args()
-
     station_count = len(STATIONS)
-
-    if args.total_records is not None and args.periods is not None:
-        parser.error(
-            "Укажите только один параметр: --total-records или --periods"
-        )
-
-    if args.total_records is not None:
-        if args.total_records <= 0:
-            parser.error("--total-records должен быть больше нуля")
-
-        if args.total_records % station_count != 0:
-            parser.error(
-                f"Количество записей должно делиться на {station_count} станций"
-            )
-
-        periods = args.total_records // station_count
-
-    elif args.periods is not None:
-        if args.periods <= 0:
-            parser.error("--periods должен быть больше нуля")
-
-        periods = args.periods
-
-    else:
-        periods = 24
-
-    if args.batch_size <= 0:
-        parser.error("--batch-size должен быть больше нуля")
-
+    config = parse_config(station_count)
+    periods = config.periods
     total_measurements = station_count * periods
-
-    interval = timedelta(minutes=5)
+    interval = config.interval
 
     client = get_clickhouse_client()
 
@@ -93,23 +28,23 @@ def main():
         print(f"Количество станций: {station_count}")
         print(f"Измерений на станцию: {periods}")
         print(f"Всего запланировано: {total_measurements}")
-        print(f"Размер пакета: {args.batch_size} периодов")
+        print(f"Размер пакета: {config.batch_size} периодов")
         print(f"Начальная временная отметка: {start}")
 
         while inserted_total < total_measurements:
             current_periods = min(
-                args.batch_size,
-                periods - batch_number * args.batch_size,
+                config.batch_size,
+                periods - batch_number * config.batch_size,
             )
 
             measurements = generate_batch(
                 stations=STATIONS,
                 start=start + interval * (
-                    batch_number * args.batch_size
+                    batch_number * config.batch_size
                 ),
                 periods=current_periods,
                 interval=interval,
-                seed=args.seed + batch_number,
+                seed=config.seed + batch_number,
                 measurement_id_start=next_id + inserted_total,
             )
 

@@ -15,6 +15,11 @@ services:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
       CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE}
+      GENERATOR_MODE:
+      GENERATOR_SEED:
+      GENERATOR_BATCH_SIZE:
+      GENERATOR_INTERVAL_SECONDS:
+      GENERATOR_DELAY_SECONDS:
     command: ["--periods", "24"]
   clickhouse:
     image: clickhouse/clickhouse-server:latest

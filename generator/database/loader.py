@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from clickhouse_connect.driver import Client
 
+from generator.config import measurement_interval
 from generator.models.weather import WeatherMeasurement
 
 
@@ -36,10 +37,12 @@ def get_next_measurement_id(client: Client) -> int:
 
 def get_next_timestamp(
     client: Client,
-    interval: timedelta = timedelta(hours=1),
+    interval: timedelta | None = None,
 ) -> datetime:
     """Возвращает следующую временную отметку с заданным интервалом."""
 
+    if interval is None:
+        interval = measurement_interval()
     if interval.total_seconds() <= 0:
         raise ValueError("Интервал должен быть положительным")
 
