@@ -1,27 +1,18 @@
-from generator.database.client import get_clickhouse_client
+from weather_checks import TOTAL, report, run
 
-client = get_clickhouse_client()
 
-try:
-    result = client.query("""
-        SELECT
-            count() - uniqExact(measurement_id) AS duplicate_ids
+def duplicates(query):
+    row, = query("""
+        SELECT count() AS records, uniqExact(measurement_id) AS ids,
+               uniqExact(tuple(station_id, timestamp)) AS pairs
         FROM Weather_Measurements
     """)
+    ids = report("measurement_id", row["records"] == row["ids"] == TOTAL,
+                 unique=row["ids"], duplicates=row["records"] - row["ids"])
+    pairs = report("station/time", row["records"] == row["pairs"] == TOTAL,
+                   unique=row["pairs"], duplicates=row["records"] - row["pairs"])
+    return ids and pairs
 
-    print("Дубликаты ID:", result.result_rows[0][0])
 
-    result = client.query("""
-        SELECT count()
-        FROM (
-            SELECT station_id, timestamp
-            FROM Weather_Measurements
-            GROUP BY station_id, timestamp
-            HAVING count() > 1
-        )
-    """)
-
-    print("Повторяющиеся пары станция-время:", result.result_rows[0][0])
-
-finally:
-    client.close()
+if __name__ == "__main__":
+    raise SystemExit(run(duplicates))
