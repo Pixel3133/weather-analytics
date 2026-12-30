@@ -19,6 +19,8 @@ def generate_batch(
     anomaly_probability: float = 0.02,
     seed: int | None = None,
     measurement_id_start: int = 1,
+    *,
+    rng: random.Random | None = None,
 ) -> list[WeatherMeasurement]:
     """Генерирует пакет погодных измерений для нескольких станций."""
 
@@ -44,7 +46,10 @@ def generate_batch(
     if len(station_ids) != len(set(station_ids)):
         raise ValueError("В списке обнаружены повторяющиеся ID станций")
 
-    rng = random.Random(seed)
+    if rng is None:
+        rng = random.Random(seed)
+    elif seed is not None:
+        raise ValueError("Укажите либо rng, либо seed")
     measurements = []
 
     measurement_id = measurement_id_start

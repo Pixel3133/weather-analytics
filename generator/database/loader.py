@@ -1,6 +1,7 @@
 
+import json
+import struct
 from collections.abc import Sequence
-
 from datetime import datetime, timedelta, timezone
 
 from clickhouse_connect.driver import Client
@@ -25,6 +26,29 @@ MEASUREMENT_COLUMNS = [
     "dew_point_c",
 ]
 
+EMPTY_START = datetime(2026, 12, 22, tzinfo=timezone.utc)
+
+
+def next_position(client: Client, stations: set[int], interval: timedelta) -> tuple[int, datetime]:
+    """Один снимок прогресса. Не перескакиваем через отставшие станции."""
+    rows = client.query("""
+        SELECT station_id, max(measurement_id), max(timestamp), count()
+        FROM Weather_Measurements GROUP BY station_id
+    """).result_rows
+    if not rows:
+        return 1, EMPTY_START
+    if {r[0] for r in rows} != stations or len({(r[2], r[3]) for r in rows}) != 1:
+        raise StationMismatch("Станции рассинхронизированы. Проверьте полноту последнего пакета")
+    last = rows[0][2]
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)
+    return max(r[1] for r in rows) + 1, last.astimezone(timezone.utc) + interval
+
+
+class StationMismatch(ValueError):
+    """Запуск невозможен без проверки предыдущих записей."""
+
+
 def get_next_measurement_id(client: Client) -> int:
     """Возвращает следующий свободный ID измерения."""
 
@@ -34,6 +58,7 @@ def get_next_measurement_id(client: Client) -> int:
     )
 
     return result.result_rows[0][0]
+
 
 def get_next_timestamp(
     client: Client,
@@ -59,12 +84,45 @@ def get_next_timestamp(
 
     # Если таблица пустая, начинаем с начальной даты проекта.
     if record_count == 0:
-        return datetime(2026, 12, 22, tzinfo=timezone.utc)
+        return EMPTY_START
 
     if last_timestamp.tzinfo is None:
         last_timestamp = last_timestamp.replace(tzinfo=timezone.utc)
 
     return last_timestamp + interval
+
+
+def _row(item: WeatherMeasurement) -> list:
+    row = [getattr(item, column) for column in MEASUREMENT_COLUMNS]
+    ts = item.timestamp
+    if ts.tzinfo is not None:
+        ts = ts.astimezone(timezone.utc)
+    row[1] = ts.replace(tzinfo=None).isoformat(" ", timespec="milliseconds")
+    return row
+
+
+def batch_matches(client: Client, measurements: Sequence[WeatherMeasurement]) -> bool:
+    """После потери ответа сверяем ключи и все значения в точности хранения RAW."""
+    columns = MEASUREMENT_COLUMNS.copy()
+    columns[1] = "toString(timestamp, 'UTC')"
+    rows = client.query(f"""
+        SELECT {', '.join(columns)} FROM Weather_Measurements
+        WHERE measurement_id >= %(first_id)s
+           OR timestamp >= toDateTime64(%(first_ts)s, 3, 'UTC')
+        ORDER BY measurement_id LIMIT {len(measurements) + 1}
+    """, parameters={"first_id": measurements[0].measurement_id,
+                     "first_ts": _row(measurements[0])[1]}).result_rows
+    if len(rows) != len(measurements):
+        return False
+    for item, actual in zip(measurements, rows):
+        expected = _row(item)
+        for i, value in enumerate(expected):
+            if isinstance(value, float):
+                expected[i] = struct.unpack("f", struct.pack("f", value))[0]
+        if tuple(expected) != tuple(actual):
+            return False
+    return True
+
 
 def insert_measurements(
     client: Client,
@@ -102,29 +160,13 @@ def insert_measurements(
             "В пакете обнаружены повторяющиеся пары station_id и timestamp"
         )
 
-    rows = [
-        [
-            item.measurement_id,
-            item.timestamp,
-            item.station_id,
-            item.weather_type_id,
-            item.temperature_c,
-            item.humidity_pct,
-            item.pressure_hpa,
-            item.wind_speed_ms,
-            item.wind_direction_deg,
-            item.is_anomaly,
-            item.uv_index,
-            item.visibility_km,
-            item.dew_point_c,
-        ]
-        for item in measurements
-    ]
-
-    client.insert(
-        table="Weather_Measurements",
-        data=rows,
-        column_names=MEASUREMENT_COLUMNS,
+    # В clickhouse-connect 1.14 insert() может повторить запрос при обрыве ответа.
+    # command() классифицирует этот INSERT как неповторяемую операцию.
+    payload = "\n".join(json.dumps(_row(item), allow_nan=False) for item in measurements)
+    client.command(
+        f"INSERT INTO Weather_Measurements ({', '.join(MEASUREMENT_COLUMNS)}) "
+        "FORMAT JSONCompactEachRow",
+        data=payload + "\n",
+        settings={"async_insert": 0},
     )
-
-    return len(rows)
+    return len(measurements)

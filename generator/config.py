@@ -11,6 +11,9 @@ from dotenv import load_dotenv
 
 
 DEFAULT_INTERVAL_SECONDS = 300
+MAX_ATTEMPTS = 5  # Включая первую попытку.
+BACKOFF_BASE_SECONDS = 0.5
+BACKOFF_MAX_SECONDS = 4.0
 
 
 @dataclass(frozen=True)
@@ -41,7 +44,7 @@ def parse_config(station_count: int, argv: list[str] | None = None) -> Generator
 
     # argparse преобразует строковые значения из env только для пропущенных опций.
     parser.add_argument("--mode", default=os.getenv("GENERATOR_MODE", "batch"),
-                        help="Поддерживается только batch")
+                        choices=("batch", "stream"), help="Конечная загрузка или непрерывный поток")
     parser.add_argument("--seed", type=int, default=os.getenv("GENERATOR_SEED", 42),
                         help="Начальное значение генератора случайных чисел")
     parser.add_argument("--batch-size", type=int, default=os.getenv("GENERATOR_BATCH_SIZE", 1000),
@@ -50,11 +53,13 @@ def parse_config(station_count: int, argv: list[str] | None = None) -> Generator
                         default=os.getenv("GENERATOR_INTERVAL_SECONDS", DEFAULT_INTERVAL_SECONDS),
                         help="Шаг времени измерений в секундах")
     parser.add_argument("--delay-seconds", type=float, default=os.getenv("GENERATOR_DELAY_SECONDS", 1.0),
-                        help="Резервный параметр. В режиме batch пауз нет")
+                        help="Пауза между пакетами stream в секундах")
     args = parser.parse_args(argv)
 
-    if args.mode != "batch":
-        parser.error("--mode: доступен только batch, режим stream ещё не реализован")
+    if args.mode not in ("batch", "stream"):
+        parser.error("GENERATOR_MODE: допустимы только batch и stream")
+    if args.mode == "stream" and (args.periods is not None or args.total_records is not None):
+        parser.error("--periods и --total-records применимы только к batch")
     if station_count <= 0:
         parser.error("Список станций пуст")
     if args.total_records is not None:

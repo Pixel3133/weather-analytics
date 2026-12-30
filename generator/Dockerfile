@@ -9,5 +9,3 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY generator ./generator
 
 ENTRYPOINT ["python", "-m", "generator.main"]
-
-CMD ["--periods", "24"]
