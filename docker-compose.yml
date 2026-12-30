@@ -66,6 +66,30 @@ services:
       retries: 5
       start_period: 10s
 
+  redis:
+    image: redis:7-alpine
+    container_name: weather-redis
+    restart: unless-stopped
+    mem_limit: 192m
+    command:
+      - redis-server
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    tmpfs:
+      - /data:size=16m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
   superset-init:
     build:
       context: ./superset
@@ -115,6 +139,8 @@ services:
         condition: service_healthy
       superset-init:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
       clickhouse:
         condition: service_healthy
 
@@ -122,6 +148,9 @@ services:
       - "127.0.0.1:8088:8088"
 
     environment:
+      SUPERSET_REDIS_HOST: ${SUPERSET_REDIS_HOST:-redis}
+      SUPERSET_REDIS_PORT: ${SUPERSET_REDIS_PORT:-6379}
+      SUPERSET_CACHE_TTL: ${SUPERSET_CACHE_TTL:-60}
       SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
       SUPERSET_DATABASE_URI: ${SUPERSET_DATABASE_URI}
