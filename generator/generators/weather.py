@@ -1,9 +1,9 @@
-
 import math
 import random
 
-from datetime import datetime
+from datetime import datetime, timezone
 
+from generator.generators.catalog import CLIMATE_PROFILES, STATION_ZONES, WEATHER_TYPE_IDS
 from generator.generators.climate import ClimateProfile
 from generator.models.weather import WeatherMeasurement
 from generator.models.station import Station
@@ -53,6 +53,7 @@ def generate_temperature(
 
     return round(temperature, 2)
 
+
 def generate_humidity(
     profile: ClimateProfile,
     base_humidity: float,
@@ -78,6 +79,7 @@ def generate_humidity(
 
     return round(humidity, 2)
 
+
 def generate_pressure(
     profile: ClimateProfile,
     base_pressure: float,
@@ -94,10 +96,12 @@ def generate_pressure(
 
     return round(pressure, 2)
 
+
 def generate_wind_speed(
     profile: ClimateProfile,
     base_wind: float,
     rng: random.Random,
+    timestamp: datetime | None = None,
 ) -> float:
     """Генерирует скорость ветра."""
 
@@ -106,9 +110,17 @@ def generate_wind_speed(
         profile.wind_variation_ms / 2,
     )
 
-    wind_speed = base_wind + noise
+    # В профиле задан сезонный размах, как и для суточной температуры.
+    seasonal = 0.0
+    if timestamp is not None:
+        day = timestamp.timetuple().tm_yday
+        seasonal = profile.seasonal_wind_variation_ms / 2 * math.cos(
+            2 * math.pi * (day - 15) / 365.25
+        )
+    wind_speed = base_wind + seasonal + noise
 
     return round(max(0, wind_speed), 2)
+
 
 def generate_wind_direction(
     rng: random.Random,
@@ -119,52 +131,52 @@ def generate_wind_direction(
 
     return round(direction, 2) % 360
 
+
+def classify_weather(
+    temperature: float, humidity: float, pressure: float, wind: float,
+) -> str:
+    """Эвристика виртуальных станций, пороги не являются прогнозом."""
+    if wind >= 15:
+        return "storm"
+    if humidity >= 95 and wind <= 2:
+        return "fog"
+    if humidity >= 90 or (humidity >= 75 and pressure < 1010):
+        return "snow" if temperature <= 0 else "rain"
+    if humidity >= 70 or pressure < 1005:
+        return "cloudy"
+    return "clear"
+
+
+# Условные коэффициенты пропускания УФ для синтетических условий.
+UV_TRANSMISSION = {
+    "clear": 1.0, "cloudy": 0.65, "rain": 0.4,
+    "snow": 0.45, "fog": 0.35, "storm": 0.25,
+}
+
+
 def generate_uv_index(
     latitude: float,
     timestamp: datetime,
     rng: random.Random,
+    weather_type: str = "clear",
 ) -> float:
-    """Генерирует УФ-индекс с учетом времени суток и широты."""
-
+    """Оценка УФ по высоте солнца. Полдень приближённо равен 12:00 местного времени."""
+    day = timestamp.timetuple().tm_yday
     hour = timestamp.hour + timestamp.minute / 60
-
-    # Ночью УФ-излучение отсутствует
-    if hour < 6 or hour > 18:
+    lat = math.radians(latitude)
+    declination = math.radians(23.44) * math.cos(2 * math.pi * (day - 172) / 365.25)
+    hour_angle = math.pi * (hour - 12) / 12
+    elevation_sine = (
+        math.sin(lat) * math.sin(declination)
+        + math.cos(lat) * math.cos(declination) * math.cos(hour_angle)
+    )
+    if elevation_sine <= 0:
         return 0.0
 
-    # Суточное изменение УФ-индекса
-    daily_factor = math.sin(
-        math.pi * (hour - 6) / 12
-    )
+    # Шум пропорционален сигналу и не создаёт всплесков у горизонта.
+    clear_uv = max(0.0, rng.gauss(10, 0.4)) * elevation_sine ** 2
+    return round(clear_uv * UV_TRANSMISSION[weather_type], 2)
 
-    # Приближенная сезонная составляющая
-    day_of_year = timestamp.timetuple().tm_yday
-
-    seasonal_factor = (
-        0.5 + 0.5 * math.cos(
-            2 * math.pi * (day_of_year - 172) / 365.25
-        )
-    )
-
-    # Учет географической широты
-    latitude_factor = max(
-        0.1,
-        math.cos(math.radians(latitude))
-    )
-
-    uv_index = (
-        10
-        * daily_factor
-        * (0.3 + 0.7 * seasonal_factor)
-        * latitude_factor
-    )
-
-    if daily_factor <= 0:
-        return 0.0
-
-    noise = rng.gauss(0, 0.3)
-
-    return round(max(0, uv_index + noise), 2)
 
 def generate_visibility(
     weather_type: str,
@@ -195,6 +207,7 @@ def generate_visibility(
 
     return round(visibility, 2)
 
+
 def generate_dew_point(
     temperature: float,
     humidity: float,
@@ -215,74 +228,41 @@ def generate_dew_point(
 
     return round(dew_point, 2)
 
+
 def generate_weather_measurement(
     measurement_id: int,
     station: Station,
     timestamp: datetime,
-    weather_type_id: int,
     rng: random.Random,
 ) -> WeatherMeasurement:
-    """Создает одно погодное измерение."""
-
-    from generator.generators.catalog import (
-        CLIMATE_PROFILES,
-        WEATHER_TYPES,
-    )
-
+    """Суточные циклы считаются локально, измерение хранится в UTC."""
+    if timestamp.tzinfo is None:
+        # Совместимость с прежними вызовами без явного часового пояса.
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    timestamp = timestamp.astimezone(timezone.utc)
     if station.station_id not in CLIMATE_PROFILES:
-        raise ValueError(
-            f"Не найден климатический профиль для станции {station.station_id}"
-        )
+        raise ValueError(f"Не найден климатический профиль станции {station.station_id}")
 
+    local = timestamp.astimezone(STATION_ZONES[station.station_id])
     profile = CLIMATE_PROFILES[station.station_id]
-
-    if weather_type_id not in WEATHER_TYPES:
-        raise ValueError(
-            f"Неизвестный weather_type_id: {weather_type_id}"
-        )
-
-    weather_type = WEATHER_TYPES[weather_type_id]
-
-    temperature = generate_temperature(
-        profile, timestamp, rng
-    )
-
-    humidity = generate_humidity(
-        profile, station.humidity_base_pct, timestamp, rng
-    )
-
-    pressure = generate_pressure(
-        profile, station.pressure_base_hpa, rng
-    )
-
-    wind_speed = generate_wind_speed(
-        profile, station.wind_base_ms, rng
-    )
-
-    wind_direction = generate_wind_direction(rng)
-
-    uv_index = generate_uv_index(
-        station.latitude, timestamp, rng
-    )
-
-    visibility = generate_visibility(weather_type, rng)
-
-    dew_point = generate_dew_point(
-        temperature, humidity
-    )
+    temperature = generate_temperature(profile, local, rng)
+    humidity = generate_humidity(profile, station.humidity_base_pct, local, rng)
+    pressure = generate_pressure(profile, station.pressure_base_hpa, rng)
+    wind_speed = generate_wind_speed(profile, station.wind_base_ms, rng, local)
+    weather_type = classify_weather(temperature, humidity, pressure, wind_speed)
 
     return WeatherMeasurement(
         measurement_id=measurement_id,
         timestamp=timestamp,
         station_id=station.station_id,
-        weather_type_id=weather_type_id,
+        weather_type_id=WEATHER_TYPE_IDS[weather_type],
         temperature_c=temperature,
         humidity_pct=humidity,
         pressure_hpa=pressure,
         wind_speed_ms=wind_speed,
-        wind_direction_deg=wind_direction,
+        wind_direction_deg=generate_wind_direction(rng),
         is_anomaly=False,
-        uv_index=uv_index,
-        visibility_km=visibility,
-        dew_point_c=dew_point,
+        uv_index=generate_uv_index(station.latitude, local, rng, weather_type),
+        visibility_km=generate_visibility(weather_type, rng),
+        dew_point_c=generate_dew_point(temperature, humidity),
     )

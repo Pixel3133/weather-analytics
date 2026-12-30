@@ -1,7 +1,13 @@
 
 import random
 
-from generator.generators.weather import generate_dew_point
+from generator.generators.catalog import STATIONS, STATION_ZONES, WEATHER_TYPE_IDS
+from generator.generators.weather import (
+    classify_weather,
+    generate_dew_point,
+    generate_uv_index,
+    generate_visibility,
+)
 from generator.models.weather import WeatherMeasurement
 
 
@@ -31,11 +37,6 @@ def apply_weather_anomaly(
             measurement.temperature_c + deviation, 2
         )
 
-        data["dew_point_c"] = generate_dew_point(
-            data["temperature_c"],
-            measurement.humidity_pct,
-        )
-
     elif anomaly_type == "pressure":
         deviation = rng.uniform(30, 45) * rng.choice([-1, 1])
 
@@ -59,11 +60,17 @@ def apply_weather_anomaly(
             2,
         )
 
-        data["dew_point_c"] = generate_dew_point(
-            measurement.temperature_c,
-            data["humidity_pct"],
-        )
-
+    temperature, humidity = data["temperature_c"], data["humidity_pct"]
+    data["dew_point_c"] = generate_dew_point(temperature, humidity)
+    weather_type = classify_weather(
+        temperature, humidity, data["pressure_hpa"], data["wind_speed_ms"]
+    )
+    if WEATHER_TYPE_IDS[weather_type] != measurement.weather_type_id:
+        station = next(s for s in STATIONS if s.station_id == measurement.station_id)
+        local = measurement.timestamp.astimezone(STATION_ZONES[station.station_id])
+        data["weather_type_id"] = WEATHER_TYPE_IDS[weather_type]
+        data["visibility_km"] = generate_visibility(weather_type, rng)
+        data["uv_index"] = generate_uv_index(station.latitude, local, rng, weather_type)
     data["is_anomaly"] = True
 
     return WeatherMeasurement.model_validate(data)

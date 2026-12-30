@@ -5,7 +5,6 @@ from datetime import datetime, timedelta
 
 from generator.config import measurement_interval
 from generator.generators.anomalies import apply_weather_anomaly
-from generator.generators.catalog import WEATHER_TYPES
 from generator.generators.weather import generate_weather_measurement
 from generator.models.station import Station
 from generator.models.weather import WeatherMeasurement
@@ -53,19 +52,15 @@ def generate_batch(
     measurements = []
 
     measurement_id = measurement_id_start
-    weather_type_ids = list(WEATHER_TYPES.keys())
 
     for station in stations:
         for period in range(periods):
             timestamp = start + interval * period
 
-            weather_type_id = rng.choice(weather_type_ids)
-
             measurement = generate_weather_measurement(
                 measurement_id=measurement_id,
                 station=station,
                 timestamp=timestamp,
-                weather_type_id=weather_type_id,
                 rng=rng,
             )
 

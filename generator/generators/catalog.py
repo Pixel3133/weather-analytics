@@ -1,4 +1,6 @@
 
+from datetime import timedelta, timezone
+
 from generator.models.station import Station
 from generator.generators.climate import ClimateProfile
 
@@ -49,6 +51,14 @@ STATIONS = [
 ]
 
 
+# Фиксированные смещения для моделируемого периода. В БД всегда пишем UTC.
+STATION_ZONES = {
+    1: timezone(timedelta(hours=10)),  # Владивосток
+    2: timezone(timedelta(hours=9)),   # Якутск
+    3: timezone(timedelta(hours=3)),   # Сочи
+}
+
+
 CLIMATE_PROFILES = {
     1: ClimateProfile(
         station_id=1,
@@ -93,3 +103,4 @@ WEATHER_TYPES = {
     5: "fog",
     6: "storm",
 }
+WEATHER_TYPE_IDS = {name: key for key, name in WEATHER_TYPES.items()}
