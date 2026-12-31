@@ -1,6 +1,6 @@
 services:
   generator:
-    build:
+    build: &python_build
       context: .
       dockerfile: generator/Dockerfile
     container_name: weather-generator
@@ -21,6 +21,51 @@ services:
       GENERATOR_INTERVAL_SECONDS:
       GENERATOR_DELAY_SECONDS:
     stop_grace_period: 90s
+
+  jupyter:
+    profiles: [analytics]
+    image: weather-analytics-generator:latest
+    build: *python_build
+    pull_policy: never
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    init: true
+    user: "1000:1000"
+    working_dir: /app/notebooks
+    environment:
+      HOME: /tmp/jupyter
+      PYTHONPATH: /app
+      PYTHONDONTWRITEBYTECODE: "1"
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+      CLICKHOUSE_DATABASE: weather_analytics
+      CLICKHOUSE_USER: jupyter_reader
+    secrets:
+      - jupyter_password
+    volumes:
+      - ./notebooks:/app/notebooks:ro
+      - ./generator:/app/generator:ro
+    ports:
+      - "127.0.0.1:${JUPYTER_PORT:-8888}:8888"
+    # Replace the generator entrypoint. Keep the random Jupyter token out of logs.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        CLICKHOUSE_PASSWORD=$$(cat /run/secrets/jupyter_password)
+        test -n "$$CLICKHOUSE_PASSWORD"
+        export CLICKHOUSE_PASSWORD
+        exec python -m jupyterlab --ip=0.0.0.0 --port=8888 --no-browser --ServerApp.port_retries=0 --Application.log_level=WARN
+    cpus: 2
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8888/login', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
   clickhouse:
     image: clickhouse/clickhouse-server:latest
     container_name: weather-clickhouse
@@ -162,6 +207,10 @@ services:
       - /bin/sh
       - -c
       - superset run -h 0.0.0.0 -p 8088
+
+secrets:
+  jupyter_password:
+    file: ${JUPYTER_PASSWORD_FILE:-./.env.jupyter}
 
 volumes:
   clickhouse_data:
