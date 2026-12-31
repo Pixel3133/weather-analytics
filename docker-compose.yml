@@ -3,9 +3,12 @@ services:
     build: &python_build
       context: .
       dockerfile: generator/Dockerfile
-    container_name: weather-generator
     profiles:
       - tools
+    restart: "no"
+    command: ["--mode", "stream", "--batch-size", "${STREAM_BATCH_SIZE:-2}", "--delay-seconds", "${STREAM_DELAY_SECONDS:-5}"]
+    volumes:
+      - ${GENERATOR_LOCK_DIR:-./.generator-lock}:/app/.generator-lock
     depends_on:
       clickhouse:
         condition: service_healthy
@@ -23,13 +26,10 @@ services:
     stop_grace_period: 90s
 
   jupyter:
-    profiles: [analytics]
-    image: weather-analytics-generator:latest
     build: *python_build
-    pull_policy: never
     depends_on:
-      clickhouse:
-        condition: service_healthy
+      superset-init:
+        condition: service_completed_successfully
     init: true
     user: "1000:1000"
     working_dir: /app/notebooks
@@ -68,11 +68,10 @@ services:
 
   clickhouse:
     image: clickhouse/clickhouse-server:latest
-    container_name: weather-clickhouse
     restart: unless-stopped
 
     ports:
-      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
 
     environment:
       CLICKHOUSE_DB: weather_analytics
@@ -85,7 +84,17 @@ services:
       - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
 
     healthcheck:
-      test: ["CMD", "clickhouse-client", "--query", "SELECT 1"]
+      test:
+        - CMD
+        - clickhouse-client
+        - --query
+        - >-
+          SELECT throwIf(
+            (SELECT count() FROM weather_analytics.DIM_STATIONS) != 3 OR
+            (SELECT count() FROM weather_analytics.DIM_WEATHER_TYPES) != 6 OR
+            (SELECT count() FROM weather_analytics.DIM_CLIMATE_PROFILES) != 3 OR
+            (SELECT count() FROM system.tables WHERE database='weather_analytics'
+             AND engine='MaterializedView') != 5)
       interval: 10s
       timeout: 5s
       retries: 5
@@ -93,7 +102,6 @@ services:
 
   superset-db:
     image: postgres:16
-    container_name: weather-superset-db
     restart: unless-stopped
 
     environment:
@@ -113,7 +121,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: weather-redis
     restart: unless-stopped
     mem_limit: 192m
     command:
@@ -139,11 +146,14 @@ services:
     build:
       context: ./superset
       dockerfile: Dockerfile
-    container_name: weather-superset-init
     restart: "no"
+    healthcheck:
+      disable: true
 
     depends_on:
       superset-db:
+        condition: service_healthy
+      clickhouse:
         condition: service_healthy
 
     environment:
@@ -161,7 +171,10 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
       CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-weather_analytics}
 
+    secrets:
+      - jupyter_password
     volumes:
+      - ./docker/create_jupyter_reader.py:/app/create_jupyter_reader.py:ro
       - ./superset/config/superset_config.py:/app/pythonpath/superset_config.py:ro
       - ./superset/init_clickhouse.py:/app/init_clickhouse.py:ro
 
@@ -177,13 +190,13 @@ services:
           --email "$$SUPERSET_ADMIN_EMAIL" \
           --password "$$SUPERSET_ADMIN_PASSWORD") &&
         superset init &&
-        python /app/init_clickhouse.py
+        python /app/init_clickhouse.py &&
+        python /app/create_jupyter_reader.py --provision
 
   superset:
     build:
       context: ./superset
       dockerfile: Dockerfile
-    container_name: weather-superset
     restart: unless-stopped
 
     depends_on:
@@ -197,7 +210,7 @@ services:
         condition: service_healthy
 
     ports:
-      - "127.0.0.1:8088:8088"
+      - "127.0.0.1:${SUPERSET_PORT:-8088}:8088"
 
     environment:
       SUPERSET_REDIS_HOST: ${SUPERSET_REDIS_HOST:-redis}

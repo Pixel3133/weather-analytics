@@ -1,4 +1,6 @@
 import logging
+import os
+from pathlib import Path
 import random
 import signal
 from threading import Event
@@ -108,7 +110,19 @@ def main():
         signals.append(signal.SIGBREAK)
     previous = {sig: signal.signal(sig, request_stop) for sig in signals}
     try:
-        return run(config, stop)
+        # mkdir is exclusive across Compose containers and local CLI processes.
+        root = Path(os.getenv("GENERATOR_LOCK_DIR", Path(__file__).resolve().parents[1] / ".generator-lock"))
+        root.mkdir(parents=True, exist_ok=True)
+        lock = root / "writer"
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            log.error("Блокировка writer занята. Проверьте генератор и состояние RAW/MV")
+            return 1
+        try:
+            return run(config, stop)
+        finally:
+            lock.rmdir()
     finally:
         for sig, handler in previous.items():
             signal.signal(sig, handler)

@@ -9,6 +9,8 @@ import unittest
 import weakref
 from contextlib import redirect_stderr
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -45,6 +47,7 @@ def stored(row):
 class GeneratorTest(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, {}, clear=True))
+        os.environ["GENERATOR_LOCK_DIR"] = self.enterContext(TemporaryDirectory())
         self.enterContext(patch("generator.config.load_dotenv"))
         self.enterContext(patch("clickhouse_connect.get_client", side_effect=AssertionError))
         self.client = Mock()
@@ -58,6 +61,18 @@ class GeneratorTest(unittest.TestCase):
     def run_config(self, expected=0):
         self.assertEqual(main.run(self.config, self.stop), expected)
         self.client.close.assert_called_once_with()
+
+    def test_writer_lock_before_connect_and_release(self):
+        lock = Path(os.environ["GENERATOR_LOCK_DIR"]) / "writer"
+        lock.mkdir()
+        with patch("sys.argv", ["generator", "--periods", "1"]), patch("logging.basicConfig"):
+            self.assertEqual(main.main(), 1)
+            self.connect.assert_not_called()
+            self.assertTrue(lock.is_dir())
+            lock.rmdir()
+            self.assertEqual(main.main(), 0)
+            self.assertFalse(lock.exists())
+            self.client.command.assert_called_once()
 
     def test_batch_legacy_args_partial_and_seed(self):
         self.config = parse_config(3, "--total-records 15 --batch-size 3 --seed 7".split())

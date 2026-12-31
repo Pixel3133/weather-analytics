@@ -1,5 +1,6 @@
 .env
 .env.*
+.generator-lock
 .git
 .venv
 venv
