@@ -155,9 +155,15 @@ services:
       SUPERSET_ADMIN_FIRSTNAME: Weather
       SUPERSET_ADMIN_LASTNAME: Admin
       SUPERSET_ADMIN_EMAIL: admin@example.com
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-weather_analytics}
 
     volumes:
       - ./superset/config/superset_config.py:/app/pythonpath/superset_config.py:ro
+      - ./superset/init_clickhouse.py:/app/init_clickhouse.py:ro
 
     command:
       - /bin/sh
@@ -170,7 +176,8 @@ services:
           --lastname "$$SUPERSET_ADMIN_LASTNAME" \
           --email "$$SUPERSET_ADMIN_EMAIL" \
           --password "$$SUPERSET_ADMIN_PASSWORD") &&
-        superset init
+        superset init &&
+        python /app/init_clickhouse.py
 
   superset:
     build:
