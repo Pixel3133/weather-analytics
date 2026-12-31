@@ -1,0 +1,78 @@
+table_name: Anomaly Counts
+main_dttm_col: hour
+currency_code_column: null
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: null
+schema: weather_analytics
+sql: "SELECT a.hour AS hour, s.city AS station,\n       countIfMerge(a.anomalies_count_state)\
+  \ AS flagged,\n       countMerge(a.measurements_count_state) AS observations\nFROM\
+  \ weather_analytics.WEATHER_ANOMALIES_AGG AS a\nINNER JOIN weather_analytics.DIM_STATIONS\
+  \ AS s ON a.station_id = s.station_id\nGROUP BY a.hour, s.city"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+folders: null
+uuid: 9a0b010f-0463-532b-a884-283dffddb405
+metrics: []
+columns:
+- column_name: hour
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DateTime('UTC')
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: observations
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: flagged
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: station
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: String
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+version: 1.0.0
+database_uuid: dc6c2f9d-73eb-417e-9334-587beffcc707

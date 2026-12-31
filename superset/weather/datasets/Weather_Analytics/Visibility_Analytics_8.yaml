@@ -1,0 +1,156 @@
+table_name: Visibility Analytics
+main_dttm_col: hour
+currency_code_column: null
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: null
+schema: weather_analytics
+sql: "SELECT a.*, s.city AS station, t.weather_type AS weather\nFROM (\nSELECT\n \
+  \   hour,\n    station_id,\n    weather_type_id,\n    avgMerge(avg_visibility_state)\
+  \ AS avg_visibility,\n    minMerge(min_visibility_state) AS min_visibility,\n  \
+  \  countMerge(measurements_count_state) AS measurements_count,\n    countIfMerge(poor_visibility_count_state)\
+  \ AS poor_visibility_count\nFROM weather_analytics.VISIBILITY_ANALYTICS_AGG\nGROUP\
+  \ BY\n    hour,\n    station_id,\n    weather_type_id\n) AS a\nINNER JOIN weather_analytics.DIM_STATIONS\
+  \ AS s ON a.station_id = s.station_id\nINNER JOIN weather_analytics.DIM_WEATHER_TYPES\
+  \ AS t ON a.weather_type_id = t.weather_type_id"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+folders: null
+uuid: af7acd74-aa3b-4a1e-b88e-877b1ba9565f
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: hour
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DateTime('UTC')
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: station
+  verbose_name: Station
+  is_dttm: false
+  is_active: true
+  type: String
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: min_visibility
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: Float32
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: station_id
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt32
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: avg_visibility
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: Float64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: poor_visibility_count
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: measurements_count
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: weather_type_id
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt8
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: weather
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: String
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+version: 1.0.0
+database_uuid: dc6c2f9d-73eb-417e-9334-587beffcc707

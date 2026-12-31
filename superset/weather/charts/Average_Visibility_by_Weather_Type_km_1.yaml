@@ -1,0 +1,52 @@
+slice_name: Average Visibility by Weather Type (km)
+description: Mean visibility weighted by measurement count.
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  metrics:
+  - expressionType: SQL
+    sqlExpression: SUM(avg_visibility * measurements_count) / nullIf(SUM(measurements_count),
+      0)
+    label: Visibility (km)
+    hasCustomLabel: true
+    optionName: metric_5
+    aggregate: null
+    column: null
+  groupby:
+  - station
+  show_legend: true
+  legendOrientation: top
+  legendType: scroll
+  color_scheme: supersetColors
+  y_axis_title: km
+  y_axis_title_margin: 40
+  y_axis_format: ',.2f'
+  x_axis_title_margin: 28
+  showTooltipTotal: false
+  rich_tooltip: true
+  order_desc: false
+  truncateYAxis: false
+  y_axis_bounds:
+  - null
+  - null
+  x_axis: weather
+  xAxisForceCategorical: true
+  orientation: vertical
+  row_limit: 100
+  viz_type: echarts_timeseries_bar
+  datasource: 8__table
+  slice_id: 1
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: hour
+  granularity_sqla: hour
+  annotation_layers: []
+query_context: null
+cache_timeout: null
+uuid: 14acb19d-cbd4-4ee0-9f72-d3ee169e8b7a
+version: 1.0.0
+dataset_uuid: af7acd74-aa3b-4a1e-b88e-877b1ba9565f

@@ -1,0 +1,47 @@
+slice_name: Daily UV Intensity by Station (UTC)
+description: "Mean UV index by UTC hour (00\u201323). Local offsets: Vladivostok +10,\
+  \ Yakutsk +9, Sochi +3. Historical simulations do not establish local solar patterns."
+certified_by: null
+certification_details: null
+viz_type: heatmap_v2
+params:
+  x_axis: utc_hour
+  groupby:
+  - station
+  metric:
+    expressionType: SQL
+    sqlExpression: SUM(avg_uv * measurements_count) / nullIf(SUM(measurements_count),
+      0)
+    label: Mean UVI
+    hasCustomLabel: true
+    optionName: metric_7
+    aggregate: null
+    column: null
+  normalize_across: heatmap
+  linear_color_scheme: schemeYlOrRd
+  sort_x_axis: alpha_asc
+  sort_y_axis: alpha_asc
+  xscale_interval: 1
+  yscale_interval: 1
+  show_legend: true
+  show_values: true
+  legend_type: continuous
+  row_limit: 100
+  y_axis_format: .2f
+  value_format: .2f
+  viz_type: heatmap_v2
+  datasource: 7__table
+  slice_id: 7
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: hour
+  granularity_sqla: hour
+  annotation_layers: []
+query_context: null
+cache_timeout: null
+uuid: 66f72f1d-81cb-55d1-8d16-4426b14defc1
+version: 1.0.0
+dataset_uuid: 4a1c5675-c590-494d-ae79-c94787609360

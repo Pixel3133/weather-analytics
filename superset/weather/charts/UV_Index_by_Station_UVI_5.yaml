@@ -1,0 +1,65 @@
+slice_name: UV Index by Station (UVI)
+description: Weighted mean from hourly states. Daily by default. Select an hourly
+  grain for shorter periods.
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_line
+params:
+  metrics:
+  - expressionType: SQL
+    sqlExpression: SUM(avg_uv * measurements_count) / nullIf(SUM(measurements_count),
+      0)
+    label: UV Index (UVI)
+    hasCustomLabel: true
+    optionName: metric_4
+    aggregate: null
+    column: null
+  groupby:
+  - station
+  show_legend: true
+  legendOrientation: top
+  legendType: scroll
+  color_scheme: supersetColors
+  y_axis_title: UVI
+  y_axis_title_margin: 40
+  y_axis_format: ',.2f'
+  x_axis_title_margin: 28
+  showTooltipTotal: false
+  rich_tooltip: true
+  order_desc: false
+  truncateYAxis: false
+  y_axis_bounds:
+  - null
+  - null
+  x_axis: hour
+  time_grain_sqla: P1D
+  x_axis_title: Time (UTC)
+  x_axis_time_format: smart_date
+  tooltipTimeFormat: smart_date
+  x_axis_sort_asc: true
+  row_limit: 100000
+  zoomable: true
+  timeseries_limit_metric:
+    expressionType: SQL
+    sqlExpression: MIN(hour)
+    label: Start UTC
+    hasCustomLabel: true
+    optionName: metric_4
+    aggregate: null
+    column: null
+  viz_type: echarts_timeseries_line
+  datasource: 7__table
+  slice_id: 5
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: hour
+  granularity_sqla: hour
+  annotation_layers: []
+query_context: null
+cache_timeout: null
+uuid: c55e9c2d-4e08-4e4e-92ea-d326b5eb81d3
+version: 1.0.0
+dataset_uuid: 4a1c5675-c590-494d-ae79-c94787609360

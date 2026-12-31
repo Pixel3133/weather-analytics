@@ -1,0 +1,36 @@
+slice_name: Weather Anomaly Rate
+description: The share of measurements marked is_anomaly. No observations means no
+  rate.
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  metric:
+    expressionType: SQL
+    sqlExpression: SUM(flagged) / nullIf(SUM(observations), 0)
+    label: Anomaly rate
+    hasCustomLabel: true
+    optionName: metric_6
+    aggregate: null
+    column: null
+  y_axis_format: .3%
+  row_limit: 1
+  subheader: Flagged measurements / all observations
+  header_font_size: 0.36
+  subheader_font_size: 0.14
+  viz_type: big_number_total
+  datasource: 9__table
+  slice_id: 6
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: hour
+  granularity_sqla: hour
+  annotation_layers: []
+query_context: null
+cache_timeout: null
+uuid: 9616b3ac-90c8-50e6-bbca-e6718a2748c6
+version: 1.0.0
+dataset_uuid: 9a0b010f-0463-532b-a884-283dffddb405

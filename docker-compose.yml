@@ -177,6 +177,8 @@ services:
       - ./docker/create_jupyter_reader.py:/app/create_jupyter_reader.py:ro
       - ./superset/config/superset_config.py:/app/pythonpath/superset_config.py:ro
       - ./superset/init_clickhouse.py:/app/init_clickhouse.py:ro
+      - ./superset/import_weather.py:/app/import_weather.py:ro
+      - ./superset/weather:/app/weather:ro
 
     command:
       - /bin/sh
@@ -191,7 +193,8 @@ services:
           --password "$$SUPERSET_ADMIN_PASSWORD") &&
         superset init &&
         python /app/init_clickhouse.py &&
-        python /app/create_jupyter_reader.py --provision
+        python /app/create_jupyter_reader.py --provision &&
+        python /app/import_weather.py
 
   superset:
     build:

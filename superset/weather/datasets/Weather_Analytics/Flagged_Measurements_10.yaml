@@ -1,0 +1,146 @@
+table_name: Flagged Measurements
+main_dttm_col: hour
+currency_code_column: null
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: null
+schema: weather_analytics
+sql: "SELECT toStartOfHour(w.timestamp) AS hour,\n       formatDateTime(w.timestamp,\
+  \ '%F %T', 'UTC') AS observed,\n       s.city AS station, w.measurement_id AS measurement_id,\n\
+  \       abs(toFloat64(w.pressure_hpa) - s.pressure_base_hpa) AS pressure_delta,\n\
+  \       w.pressure_hpa AS pressure, w.temperature_c AS temperature,\n       w.wind_speed_ms\
+  \ AS wind, w.humidity_pct AS humidity\nFROM weather_analytics.Weather_Measurements\
+  \ AS w\nINNER JOIN weather_analytics.DIM_STATIONS AS s ON w.station_id = s.station_id\n\
+  WHERE w.is_anomaly = 1"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+folders: null
+uuid: 087ba315-ad83-5a46-bee3-9095244c1aa2
+metrics: []
+columns:
+- column_name: humidity
+  verbose_name: Humidity (%)
+  is_dttm: false
+  is_active: true
+  type: Float32
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: wind
+  verbose_name: Wind (m/s)
+  is_dttm: false
+  is_active: true
+  type: Float32
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: temperature
+  verbose_name: "Temp (\xB0C)"
+  is_dttm: false
+  is_active: true
+  type: Float32
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: pressure
+  verbose_name: Pressure (hPa)
+  is_dttm: false
+  is_active: true
+  type: Float32
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: pressure_delta
+  verbose_name: "|\u0394P| (hPa)"
+  is_dttm: false
+  is_active: true
+  type: Float64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: observed
+  verbose_name: Time (UTC)
+  is_dttm: false
+  is_active: true
+  type: String
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: hour
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DateTime('UTC')
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: measurement_id
+  verbose_name: ID
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+- column_name: station
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: String
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  datetime_format: null
+  extra: null
+version: 1.0.0
+database_uuid: dc6c2f9d-73eb-417e-9334-587beffcc707

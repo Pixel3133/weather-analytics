@@ -1,0 +1,273 @@
+dashboard_title: Weather Analytics Dashboard
+description: null
+css: ''
+slug: null
+certified_by: ''
+certification_details: ''
+published: false
+uuid: caf4ebe0-d683-440b-bd9d-ddafd71f5156
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    id: ROOT_ID
+    type: ROOT
+    children:
+    - GRID_ID
+  GRID_ID:
+    id: GRID_ID
+    type: GRID
+    parents:
+    - ROOT_ID
+    children:
+    - ROW-weather-0
+    - ROW-weather-1
+    - ROW-weather-2
+    - ROW-weather-3
+    - ROW-weather-4
+  HEADER_ID:
+    id: HEADER_ID
+    type: HEADER
+    meta:
+      text: Weather Analytics Dashboard
+  ROW-weather-0:
+    id: ROW-weather-0
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    children:
+    - CHART-weather-6
+    - CHART-weather-1
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-weather-6:
+    id: CHART-weather-6
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-weather-0
+    meta:
+      chartId: 6
+      uuid: 9616b3ac-90c8-50e6-bbca-e6718a2748c6
+      sliceName: Weather Anomaly Rate
+      width: 4
+      height: 40
+  CHART-weather-1:
+    id: CHART-weather-1
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-weather-0
+    meta:
+      chartId: 4
+      uuid: f6befca1-bda3-43bf-a40f-88a49a41bdbd
+      sliceName: "Temperature by Station (\xB0C)"
+      width: 8
+      height: 40
+  ROW-weather-1:
+    id: ROW-weather-1
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    children:
+    - CHART-weather-2
+    - CHART-weather-3
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-weather-2:
+    id: CHART-weather-2
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-weather-1
+    meta:
+      chartId: 2
+      uuid: 7811dbe9-08a4-466b-8175-744de3b96ca2
+      sliceName: Humidity by Station (%)
+      width: 6
+      height: 44
+  CHART-weather-3:
+    id: CHART-weather-3
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-weather-1
+    meta:
+      chartId: 3
+      uuid: 7ef233b5-30e7-48e1-bdf9-2afea5e05460
+      sliceName: Pressure by Station (hPa)
+      width: 6
+      height: 44
+  ROW-weather-2:
+    id: ROW-weather-2
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    children:
+    - CHART-weather-4
+    - CHART-weather-5
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-weather-4:
+    id: CHART-weather-4
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-weather-2
+    meta:
+      chartId: 5
+      uuid: c55e9c2d-4e08-4e4e-92ea-d326b5eb81d3
+      sliceName: UV Index by Station (UVI)
+      width: 6
+      height: 40
+  CHART-weather-5:
+    id: CHART-weather-5
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-weather-2
+    meta:
+      chartId: 1
+      uuid: 14acb19d-cbd4-4ee0-9f72-d3ee169e8b7a
+      sliceName: Average Visibility by Weather Type (km)
+      width: 6
+      height: 40
+  ROW-weather-3:
+    id: ROW-weather-3
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    children:
+    - CHART-weather-7
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-weather-7:
+    id: CHART-weather-7
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-weather-3
+    meta:
+      chartId: 7
+      uuid: 66f72f1d-81cb-55d1-8d16-4426b14defc1
+      sliceName: Daily UV Intensity by Station (UTC)
+      width: 12
+      height: 35
+  ROW-weather-4:
+    id: ROW-weather-4
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    children:
+    - CHART-weather-8
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-weather-8:
+    id: CHART-weather-8
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-weather-4
+    meta:
+      chartId: 8
+      uuid: cb962fcf-cc0c-5aa6-aef1-46e762e562c8
+      sliceName: Top 10 Weather Anomalies by Pressure Deviation
+      width: 12
+      height: 54
+metadata:
+  native_filter_configuration:
+  - name: Period (UTC, whole hours)
+    id: NATIVE_FILTER-time
+    filterType: filter_time
+    type: NATIVE_FILTER
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    controlValues:
+      enableEmptyFilter: false
+    targets:
+    - {}
+    cascadeParentIds: []
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+  - name: Station
+    id: NATIVE_FILTER-select
+    filterType: filter_select
+    type: NATIVE_FILTER
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    controlValues:
+      multiSelect: true
+      enableEmptyFilter: false
+      searchAllOptions: false
+      inverseSelection: false
+    targets:
+    - column:
+        name: station
+      datasetUuid: 7b8c5d5a-9c3f-41a4-a5a5-7675494b0229
+    cascadeParentIds: []
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+  - name: 'Trend interval (default: day)'
+    id: NATIVE_FILTER-timegrain
+    filterType: filter_timegrain
+    type: NATIVE_FILTER
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 1
+      - 6
+      - 7
+      - 8
+    controlValues:
+      enableEmptyFilter: false
+    targets:
+    - column:
+        name: hour
+      datasetUuid: 7b8c5d5a-9c3f-41a4-a5a5-7675494b0229
+    cascadeParentIds: []
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+  refresh_frequency: 120
+  timed_refresh_immune_slices: []
+  cross_filters_enabled: false
+  color_scheme: supersetColors
+  label_colors:
+    "\u0412\u043B\u0430\u0434\u0438\u0432\u043E\u0441\u0442\u043E\u043A": '#157C91'
+    "\u042F\u043A\u0443\u0442\u0441\u043A": '#6556A3'
+    "\u0421\u043E\u0447\u0438": '#E08036'
+  shared_label_colors:
+  - "\u0412\u043B\u0430\u0434\u0438\u0432\u043E\u0441\u0442\u043E\u043A"
+  - "\u042F\u043A\u0443\u0442\u0441\u043A"
+  - "\u0421\u043E\u0447\u0438"
+  default_filters: '{}'
+  expanded_slices: {}
+theme_uuid: null
+version: 1.0.0

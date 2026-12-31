@@ -1,0 +1,52 @@
+slice_name: Top 10 Weather Anomalies by Pressure Deviation
+description: Flagged observations ranked by absolute departure from station baseline
+  pressure (hPa), then by ID. Pressure ranks the observations, not the cause of the
+  flag.
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  query_mode: raw
+  all_columns:
+  - observed
+  - station
+  - pressure_delta
+  - pressure
+  - temperature
+  - wind
+  - humidity
+  - measurement_id
+  order_by_cols:
+  - '["pressure_delta", false]'
+  - '["measurement_id", true]'
+  row_limit: 10
+  server_pagination: false
+  show_cell_bars: false
+  table_timestamp_format: smart_date
+  column_config:
+    pressure_delta:
+      d3NumberFormat: .2f
+    pressure:
+      d3NumberFormat: .2f
+    temperature:
+      d3NumberFormat: .2f
+    wind:
+      d3NumberFormat: .2f
+    humidity:
+      d3NumberFormat: .2f
+  viz_type: table
+  datasource: 10__table
+  slice_id: 8
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: hour
+  granularity_sqla: hour
+  annotation_layers: []
+query_context: null
+cache_timeout: null
+uuid: cb962fcf-cc0c-5aa6-aef1-46e762e562c8
+version: 1.0.0
+dataset_uuid: 087ba315-ad83-5a46-bee3-9095244c1aa2
