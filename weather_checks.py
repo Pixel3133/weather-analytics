@@ -89,3 +89,15 @@ def compare(query, name, metrics, *, by_weather=False, joins=""):
           and row["missing"] == row["extra"] == 0
           and all(v == 0 for k, v in row.items() if k.endswith("_errors")))
     return report(name, ok, **row)
+
+
+def run_versioned(check):
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--legacy-utc", action="store_true",
+                        help="Check historical UTC and fixed wind only")
+    legacy = parser.parse_args().legacy_utc
+    print("Historical UTC only, current model NOT checked" if legacy
+          else "Current model: station time and seasonal wind")
+    return run(lambda query: check(query, legacy=legacy))

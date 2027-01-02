@@ -1,4 +1,9 @@
 INSERT INTO weather_analytics.WEATHER_ANOMALIES_AGG
+WITH
+    addHours(w.timestamp, transform(w.station_id, [1, 2, 3], [10, 9, 3], 0)) AS local_ts,
+    transform(w.station_id, [1, 2, 3], [2.0, 2.5, 1.5], 0.0) AS wind_range,
+    s.wind_base_ms + wind_range / 2
+        * cos(2 * pi() * (toDayOfYear(local_ts) - 15) / 365.25) AS wind_reference
 SELECT
     toStartOfHour(w.timestamp) AS hour,
     w.station_id AS station_id,
@@ -11,10 +16,10 @@ SELECT
         toFloat32(abs(w.temperature_c - (
             (c.winter_temp_c + c.summer_temp_c) / 2
             - ((c.summer_temp_c - c.winter_temp_c) / 2)
-              * cos(2 * pi() * (toDayOfYear(w.timestamp) - 15) / 365.25)
+              * cos(2 * pi() * (toDayOfYear(local_ts) - 15) / 365.25)
             + (c.daily_temp_amplitude_c / 2)
               * sin(2 * pi() * (
-                  (toHour(w.timestamp) + toMinute(w.timestamp) / 60.0) - 9
+                  (toHour(local_ts) + toMinute(local_ts) / 60.0) - 9
               ) / 24)
         )))
     ) AS max_temperature_deviation_state,
@@ -24,7 +29,7 @@ SELECT
     ) AS max_pressure_deviation_state,
 
     maxState(
-        toFloat32(abs(w.wind_speed_ms - s.wind_base_ms))
+        toFloat32(abs(w.wind_speed_ms - wind_reference))
     ) AS max_wind_deviation_state
 
 FROM weather_analytics.Weather_Measurements AS w

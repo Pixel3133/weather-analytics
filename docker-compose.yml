@@ -27,6 +27,7 @@ services:
 
   jupyter:
     build: *python_build
+    restart: unless-stopped
     depends_on:
       superset-init:
         condition: service_completed_successfully

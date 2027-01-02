@@ -2,14 +2,14 @@
 from pathlib import Path
 import re
 
-from weather_checks import report, run
+from weather_checks import report, run_versioned
 
 INIT = Path(__file__).resolve().parent / "clickhouse" / "init"
 VIEWS = ("HOURLY_WEATHER", "UV_ANALYTICS", "VISIBILITY_ANALYTICS",
          "DEW_POINT_ANALYTICS", "WEATHER_ANOMALIES")
 
 
-def definitions(query):
+def definitions(query, *, legacy=False):
     ok = True
     for number, name in enumerate(VIEWS, start=5):
         view = f"MV_{name}"
@@ -17,14 +17,19 @@ def definitions(query):
         ddl = path.read_text(encoding="utf-8")
         match = re.search(
             rf"CREATE MATERIALIZED VIEW IF NOT EXISTS weather_analytics\.{view}\s+"
-            rf"TO weather_analytics\.{name}_AGG\s+AS\s+(SELECT .+);\s*$",
+            rf"TO weather_analytics\.{name}_AGG\s+AS\s+((?:SELECT|WITH) .+);\s*$",
             ddl.replace("\n", " "), re.DOTALL,
         )
         if not match:
             ok &= report(view, False, invalid_reference=path.name)
             continue
         # The reference SQL is passed as string data to the formatter, never executed.
-        reference = match[1].encode().hex()
+        select = match[1]
+        if legacy and name == "WEATHER_ANOMALIES":
+            # The historical view used UTC and a constant wind reference.
+            select = select[select.index("SELECT "):].replace("local_ts", "w.timestamp")
+            select = select.replace("wind_reference", "s.wind_base_ms")
+        reference = select.encode().hex()
         rows = query(f"""
             SELECT engine,
                    position(create_table_query, ' TO weather_analytics.{name}_AGG ') > 0 AS target_ok,
@@ -43,4 +48,4 @@ def definitions(query):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(definitions))
+    raise SystemExit(run_versioned(definitions))
