@@ -1,4 +1,4 @@
-# Real-Time Weather Analytics Platform
+﻿# Real-Time Weather Analytics Platform
 
 Учебная платформа моделирует погоду во Владивостоке, Якутске и Сочи. Python формирует показания трёх виртуальных станций, ClickHouse сохраняет их и обновляет почасовые показатели. В Superset можно сравнить города за выбранный период, а в JupyterLab проверить расчёты по исходным строкам.
 
@@ -74,7 +74,7 @@ Redis хранит результаты запросов графиков до 6
 Подготовить Git, Python 3 для создания локального секрета, Docker Desktop с Linux-контейнерами и плагином Docker Compose. Запустить Docker Desktop и дождаться готовности движка. Для локального стенда рекомендуется компьютер с 16 ГБ оперативной памяти. Для первой сборки нужен доступ к реестрам образов и пакетов. Устанавливать библиотеки проекта на хост для запуска в Docker не требуется.
 
 ```powershell
-git clone --branch wip/weather-checks https://github.com/Pixel3133/weather-analytics.git weather-demo
+git clone https://github.com/Pixel3133/weather-analytics.git weather-demo
 Set-Location weather-demo
 docker version
 docker compose version
